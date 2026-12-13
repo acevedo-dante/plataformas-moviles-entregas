@@ -1,0 +1,21 @@
+/* Las imágenes de las cartas tienen todas el mismo alto y se recortan sin deformarse */
+.card-receta .card-img-top {
+    height: 200px;
+    object-fit: cover;
+}
+
+.card-receta {
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.card-receta:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+}
+
+/* Imagen del detalle dentro del modal */
+.imagen-detalle {
+    max-height: 320px;
+    width: 100%;
+    object-fit: cover;
+}
