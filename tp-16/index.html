@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Recetario - TheMealDB</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="styles.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container my-3 my-md-5">
+        <h1 class="mb-4">Recetario</h1>
+
+        <!-- Botones para elegir el tipo de cocina (Bonus 2) -->
+        <div id="botones-cocina" class="btn-group mb-4" role="group" aria-label="Tipo de cocina">
+            <button type="button" class="btn btn-outline-primary active" data-area="Chinese">Chinas</button>
+            <button type="button" class="btn btn-outline-primary" data-area="Italian">Italianas</button>
+            <button type="button" class="btn btn-outline-primary" data-area="American">Americanas</button>
+        </div>
+
+        <!-- Spinner de carga (Bonus 3) -->
+        <div id="spinner" class="text-center my-5 d-none">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Cargando...</span>
+            </div>
+        </div>
+
+        <!-- Mensaje de error -->
+        <div id="error" class="alert alert-danger d-none" role="alert"></div>
+
+        <!-- Grilla de cartas responsiva (Bonus 1) -->
+        <div id="grilla" class="row g-4"></div>
+    </div>
+
+    <!-- Modal con el detalle de la receta -->
+    <div class="modal fade" id="modal-receta" tabindex="-1" aria-labelledby="modal-titulo" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-4" id="modal-titulo"></h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="modal-spinner" class="text-center my-5 d-none">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Cargando...</span>
+                        </div>
+                    </div>
+                    <div id="modal-contenido"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
