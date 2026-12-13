@@ -2,6 +2,7 @@
 .card-receta .card-img-top {
     height: 200px;
     object-fit: cover;
+    background-color: #e9ecef; /* gris mientras la foto termina de cargar */
 }
 
 .card-receta {
