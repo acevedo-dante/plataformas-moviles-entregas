@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Editor de Texto - DOM y JavaScript</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container my-1 my-sm-2 my-md-4 my-lg-5">
+        <h1>Editor de Texto</h1>
+        <div class="card">
+            <div class="card-body">
+                <h2>Texto</h2>
+
+                <p class="texto" id="texto">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Donec elementum auctor libero, vel imperdiet est. Etiam blandit facilisis ex, nec cursus metus pharetra quis. Fusce imperdiet nisl nibh, ac aliquet ante elementum vitae.</p>
+
+                <hr class="hr">
+
+                <h2>Editar Texto</h2>
+                <div class="mb-3">
+                    <label for="input-texto" class="form-label">Escribí el texto que querés mostrar</label>
+                    <input type="text" id="input-texto" class="form-control">
+                </div>
+
+                <hr class="hr">
+
+                <h2>Opciones de Formato</h2>
+                <div class="row">
+                    <div class="col-12 col-md-4 my-1">
+                        <button id="btn-negrita" class="btn d-block w-100 btn-primary" data-formato="negrita">
+                            Bold (Negrita)
+                        </button>
+                    </div>
+                    <div class="col-12 col-md-4 my-1">
+                        <button id="btn-cursiva" class="btn d-block w-100 btn-primary" data-formato="cursiva">
+                            Italic (Cursiva)
+                        </button>
+                    </div>
+                    <div class="col-12 col-md-4 my-1">
+                        <button id="btn-subrayado" class="btn d-block w-100 btn-primary" data-formato="subrayado">
+                            Underline (Subrayado)
+                        </button>
+                    </div>
+                    <div class="col-12 my-1">
+                        <button id="btn-color" class="btn d-block w-100 btn-primary" data-formato="color">
+                            Color
+                        </button>
+                    </div>
+                </div>
+
+                <hr class="hr">
+
+                <h2>Tamaño del Texto</h2>
+                <div class="row align-items-center">
+                    <div class="col-4 my-1">
+                        <button id="btn-disminuir" class="btn d-block w-100 btn-secondary" data-formato="disminuir">
+                            A-
+                        </button>
+                    </div>
+                    <div class="col-4 my-1 text-center">
+                        <span id="tamanio-actual" class="fw-bold"></span>
+                    </div>
+                    <div class="col-4 my-1">
+                        <button id="btn-aumentar" class="btn d-block w-100 btn-secondary" data-formato="aumentar">
+                            A+
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const texto = document.getElementById('texto');
+        const inputTexto = document.getElementById('input-texto');
+        const spanTamanio = document.getElementById('tamanio-actual');
+
+        // Estado actual de los estilos
+        const estado = {
+            negrita: false,
+            cursiva: false,
+            subrayado: false,
+            indiceColor: 0
+        };
+
+        const colores = [
+            { nombre: 'Negro', valor: '#212529' },
+            { nombre: 'Rojo', valor: '#dc3545' },
+            { nombre: 'Azul', valor: '#0d6efd' },
+            { nombre: 'Verde', valor: '#198754' }
+        ];
+
+        const TAMANIO_MIN = 10;
+        const TAMANIO_MAX = 48;
+        const PASO_TAMANIO = 2;
+        let tamanio = parseFloat(getComputedStyle(texto).fontSize);
+
+        /**
+         * actualizarBotonEstilo()
+         * Cambia el color y el texto del botón según si el estilo está activado o no.
+         */
+        function actualizarBotonEstilo(idBoton, etiqueta, activo) {
+            const boton = document.getElementById(idBoton);
+            boton.textContent = `${etiqueta}: ${activo ? 'ON' : 'OFF'}`;
+            boton.classList.toggle('btn-success', activo);
+            boton.classList.toggle('btn-outline-secondary', !activo);
+            boton.classList.remove('btn-primary');
+        }
+
+        /**
+         * funcionNegrita()
+         * Esta función se ejecuta cuando el usuario selecciona la opción Bold (negrita).
+         */
+        function funcionNegrita() {
+            estado.negrita = !estado.negrita;
+            texto.classList.toggle('fw-bold', estado.negrita);
+            actualizarBotonEstilo('btn-negrita', 'Bold (Negrita)', estado.negrita);
+        }
+
+        /**
+         * funcionCursiva()
+         * Esta función se ejecuta cuando el usuario selecciona la opción Italic (cursiva).
+         */
+        function funcionCursiva() {
+            estado.cursiva = !estado.cursiva;
+            texto.classList.toggle('fst-italic', estado.cursiva);
+            actualizarBotonEstilo('btn-cursiva', 'Italic (Cursiva)', estado.cursiva);
+        }
+
+        /**
+         * funcionSubrayado()
+         * Esta función se ejecuta cuando el usuario selecciona la opción Underline (subrayado).
+         */
+        function funcionSubrayado() {
+            estado.subrayado = !estado.subrayado;
+            texto.classList.toggle('text-decoration-underline', estado.subrayado);
+            actualizarBotonEstilo('btn-subrayado', 'Underline (Subrayado)', estado.subrayado);
+        }
+
+        /**
+         * funcionColor()
+         * Cambia el color del texto, recorriendo la lista de colores disponibles.
+         */
+        function funcionColor() {
+            estado.indiceColor = (estado.indiceColor + 1) % colores.length;
+            actualizarColor();
+        }
+
+        function actualizarColor() {
+            const color = colores[estado.indiceColor];
+            const boton = document.getElementById('btn-color');
+            texto.style.color = color.valor;
+            boton.textContent = `Color: ${color.nombre}`;
+            boton.style.backgroundColor = color.valor;
+            boton.style.borderColor = color.valor;
+            boton.style.color = '#fff';
+        }
+
+        /**
+         * cambiarTamanio()
+         * Aumenta o disminuye el tamaño del texto, respetando un mínimo y un máximo.
+         */
+        function cambiarTamanio(delta) {
+            tamanio = Math.min(TAMANIO_MAX, Math.max(TAMANIO_MIN, tamanio + delta));
+            texto.style.fontSize = `${tamanio}px`;
+            spanTamanio.textContent = `${tamanio}px`;
+            document.getElementById('btn-disminuir').disabled = tamanio <= TAMANIO_MIN;
+            document.getElementById('btn-aumentar').disabled = tamanio >= TAMANIO_MAX;
+        }
+
+        function handlerBoton(e) {
+            // Obtiene el valor del atributo "data-formato" del botón que disparó el evento
+            const funcionBoton = e.target.dataset.formato;
+            switch (funcionBoton) {
+                case 'negrita':
+                    funcionNegrita();
+                    break;
+                case 'cursiva':
+                    funcionCursiva();
+                    break;
+                case 'subrayado':
+                    funcionSubrayado();
+                    break;
+                case 'color':
+                    funcionColor();
+                    break;
+                case 'aumentar':
+                    cambiarTamanio(PASO_TAMANIO);
+                    break;
+                case 'disminuir':
+                    cambiarTamanio(-PASO_TAMANIO);
+                    break;
+            }
+        }
+        document.querySelectorAll('button.btn').forEach(e => e.addEventListener('click', handlerBoton));
+
+        // El input edita el texto mostrado en tiempo real
+        inputTexto.value = texto.textContent;
+        inputTexto.addEventListener('input', () => {
+            texto.textContent = inputTexto.value;
+        });
+
+        // Estado inicial de los botones
+        actualizarBotonEstilo('btn-negrita', 'Bold (Negrita)', estado.negrita);
+        actualizarBotonEstilo('btn-cursiva', 'Italic (Cursiva)', estado.cursiva);
+        actualizarBotonEstilo('btn-subrayado', 'Underline (Subrayado)', estado.subrayado);
+        actualizarColor();
+        cambiarTamanio(0);
+    </script>
+</body>
+</html>
