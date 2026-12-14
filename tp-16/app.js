@@ -211,4 +211,3 @@ botonesCocina.addEventListener('click', (evento) => {
 
 // Al abrir la página se muestran las recetas chinas
 cargarRecetas('Chinese');
-
