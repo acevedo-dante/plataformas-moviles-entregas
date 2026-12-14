@@ -1,4 +1,4 @@
-// URL base de TheMealDB 
+// URL base de TheMealDB (la clave "1" es la clave pública de pruebas)
 const API_URL = 'https://www.themealdb.com/api/json/v1/1';
 
 // Referencias a elementos del DOM
@@ -22,7 +22,7 @@ async function obtenerRecetasPorArea(area) {
     const respuesta = await fetch(`${API_URL}/filter.php?a=${encodeURIComponent(area)}`);
     if (!respuesta.ok) throw new Error('No se pudo obtener el listado de recetas.');
     const datos = await respuesta.json();
-    return datos.meals || [];
+    return datos.meals || []; // la API devuelve null si no hay recetas
 }
 
 /** Devuelve el detalle completo de una receta, o null si no existe. */
@@ -31,143 +31,6 @@ async function obtenerDetalleReceta(id) {
     if (!respuesta.ok) throw new Error('No se pudo obtener el detalle de la receta.');
     const datos = await respuesta.json();
     return datos.meals ? datos.meals[0] : null;
-}
-
-/* ---------- Traducción al español ---------- */
-
-// TheMealDB solo ofrece los datos en inglés, así que se traducen con la API gratuita de MyMemory.
-const TRADUCTOR_URL = 'https://api.mymemory.translated.net/get';
-// Opcional: poniendo un email real, MyMemory sube el límite diario de caracteres gratis.
-const TRADUCTOR_EMAIL = '';
-const CLAVE_CACHE = 'traducciones-es';
-const MAX_CARACTERES = 450; // MyMemory acepta hasta 500 caracteres por pedido
-
-// Las categorías y cocinas son pocas, así que se traducen con un diccionario (no gasta pedidos)
-const CATEGORIAS = {
-    Beef: 'carne vacuna', Chicken: 'pollo', Dessert: 'postre', Lamb: 'cordero',
-    Miscellaneous: 'variada', Pasta: 'pasta', Pork: 'cerdo', Seafood: 'mariscos',
-    Side: 'acompañamiento', Starter: 'entrada', Vegan: 'vegana', Vegetarian: 'vegetariana',
-    Breakfast: 'desayuno', Goat: 'cabra'
-};
-const COCINAS = {
-    Chinese: 'china', Italian: 'italiana', British: 'británica', American: 'estadounidense'
-};
-
-// Caché: una frase ya traducida se guarda y no se vuelve a pedir
-let cacheTraducciones = {};
-try {
-    cacheTraducciones = JSON.parse(localStorage.getItem(CLAVE_CACHE)) || {};
-} catch (error) {
-    cacheTraducciones = {};
-}
-
-function guardarCache() {
-    try {
-        localStorage.setItem(CLAVE_CACHE, JSON.stringify(cacheTraducciones));
-    } catch (error) {
-        // Si no se puede guardar, simplemente no hay caché
-    }
-}
-
-// Limita a 4 traducciones simultáneas para no saturar la API
-let traduccionesActivas = 0;
-const colaTraducciones = [];
-
-function limitar(tarea) {
-    return new Promise((resolve) => {
-        const ejecutar = async () => {
-            traduccionesActivas++;
-            try {
-                resolve(await tarea());
-            } catch (error) {
-                resolve(null); // null significa "no se pudo traducir"
-            } finally {
-                traduccionesActivas--;
-                if (colaTraducciones.length > 0) colaTraducciones.shift()();
-            }
-        };
-        if (traduccionesActivas < 4) ejecutar();
-        else colaTraducciones.push(ejecutar);
-    });
-}
-
-/** MyMemory a veces devuelve entidades HTML (&#39;, &quot;): se convierten en texto normal. */
-function decodificarEntidades(texto) {
-    const auxiliar = document.createElement('textarea');
-    auxiliar.innerHTML = texto;
-    return auxiliar.value;
-}
-
-/** Traduce un fragmento corto (hasta MAX_CARACTERES) de inglés a español. */
-async function traducirFragmento(texto) {
-    if (cacheTraducciones[texto]) return cacheTraducciones[texto];
-
-    const parametros = new URLSearchParams({ q: texto, langpair: 'en|es' });
-    if (TRADUCTOR_EMAIL) parametros.set('de', TRADUCTOR_EMAIL);
-
-    const respuesta = await fetch(`${TRADUCTOR_URL}?${parametros}`);
-    if (!respuesta.ok) throw new Error('Falló el traductor.');
-    const datos = await respuesta.json();
-
-    const traducido = datos.responseData && datos.responseData.translatedText;
-    // Si se acabó el límite diario, MyMemory devuelve un aviso en vez de la traducción
-    if (Number(datos.responseStatus) !== 200 || !traducido || traducido.includes('MYMEMORY WARNING')) {
-        throw new Error('No hay traducción disponible.');
-    }
-
-    const resultado = decodificarEntidades(traducido);
-    cacheTraducciones[texto] = resultado;
-    guardarCache();
-    return resultado;
-}
-
-/** Corta un texto largo en fragmentos de hasta MAX_CARACTERES, respetando las oraciones. */
-function dividirTexto(texto) {
-    const oraciones = texto.match(/[^.!?]+[.!?]*\s*/g) || [texto];
-    const partes = [];
-    let actual = '';
-    oraciones.forEach((oracion) => {
-        if ((actual + oracion).length > MAX_CARACTERES && actual !== '') {
-            partes.push(actual.trim());
-            actual = '';
-        }
-        actual += oracion;
-        while (actual.length > MAX_CARACTERES) {
-            partes.push(actual.slice(0, MAX_CARACTERES));
-            actual = actual.slice(MAX_CARACTERES);
-        }
-    });
-    if (actual.trim() !== '') partes.push(actual.trim());
-    return partes;
-}
-
-/** Traduce cualquier texto al español. Si algo falla, devuelve el texto original en inglés. */
-async function traducir(texto) {
-    const limpio = (texto || '').trim();
-    if (limpio === '') return texto;
-
-    const partes = dividirTexto(limpio);
-    const traducidas = await Promise.all(
-        partes.map(parte => limitar(() => traducirFragmento(parte)).then(t => (t === null ? parte : t)))
-    );
-    return traducidas.join(' ');
-}
-
-/** Traduce los datos que se muestran en el detalle de una receta. */
-async function traducirReceta(receta) {
-    const [nombre, ingredientes, pasos] = await Promise.all([
-        traducir(receta.strMeal),
-        Promise.all(obtenerIngredientes(receta).map(ingrediente => traducir(ingrediente))),
-        Promise.all(obtenerPasos(receta).map(paso => traducir(paso)))
-    ]);
-    const categoria = CATEGORIAS[receta.strCategory] || receta.strCategory;
-    const cocina = COCINAS[receta.strArea] || receta.strArea;
-    return {
-        nombre: nombre,
-        descripcion: `Receta de la categoría ${categoria}, de cocina ${cocina}.`,
-        ingredientes: ingredientes,
-        pasos: pasos
-    };
 }
 
 /* ---------- Funciones de interfaz ---------- */
@@ -213,8 +76,6 @@ function crearCarta(receta) {
     const titulo = document.createElement('h2');
     titulo.className = 'card-title fs-5';
     titulo.textContent = receta.strMeal;
-    titulo.title = receta.strMeal; // al pasar el mouse se ve el nombre original
-    traducir(receta.strMeal).then(nombreEs => { titulo.textContent = nombreEs; });
 
     const boton = document.createElement('button');
     boton.type = 'button';
@@ -241,7 +102,9 @@ async function cargarRecetas(area) {
         if (busqueda !== ultimaBusqueda) return; // llegó una búsqueda más nueva
 
         recetas.forEach(receta => grilla.appendChild(crearCarta(receta)));
-        if (recetas.length === 0) mostrarError('No se encontraron recetas.');
+        if (recetas.length === 0) {
+            mostrarError('La API no tiene recetas cargadas para esta cocina.');
+        }
     } catch (error) {
         if (busqueda === ultimaBusqueda) mostrarError(error.message);
     } finally {
@@ -282,8 +145,8 @@ function crearLista(tipo, items) {
 }
 
 /** Dibuja el detalle de una receta dentro del modal. */
-function dibujarDetalle(receta, traduccion) {
-    modalTitulo.textContent = traduccion.nombre;
+function dibujarDetalle(receta) {
+    modalTitulo.textContent = receta.strMeal;
     modalContenido.innerHTML = '';
 
     const imagen = document.createElement('img');
@@ -294,7 +157,7 @@ function dibujarDetalle(receta, traduccion) {
     // La API no trae una descripción: usamos categoría y origen como descripción
     const descripcion = document.createElement('p');
     descripcion.className = 'lead';
-    descripcion.textContent = traduccion.descripcion;
+    descripcion.textContent = `Categoría: ${receta.strCategory}. Cocina: ${receta.strArea}.`;
 
     const tituloIngredientes = document.createElement('h3');
     tituloIngredientes.className = 'fs-5';
@@ -308,9 +171,9 @@ function dibujarDetalle(receta, traduccion) {
         imagen,
         descripcion,
         tituloIngredientes,
-        crearLista('ul', traduccion.ingredientes),
+        crearLista('ul', obtenerIngredientes(receta)),
         tituloPasos,
-        crearLista('ol', traduccion.pasos)
+        crearLista('ol', obtenerPasos(receta))
     );
 }
 
@@ -324,8 +187,7 @@ async function mostrarDetalle(id, nombre) {
     try {
         const receta = await obtenerDetalleReceta(id);
         if (receta === null) throw new Error('La receta no existe.');
-        // El spinner del modal sigue visible mientras se traduce
-        dibujarDetalle(receta, await traducirReceta(receta));
+        dibujarDetalle(receta);
     } catch (error) {
         const aviso = document.createElement('div');
         aviso.className = 'alert alert-danger';
@@ -349,3 +211,4 @@ botonesCocina.addEventListener('click', (evento) => {
 
 // Al abrir la página se muestran las recetas chinas
 cargarRecetas('Chinese');
+
